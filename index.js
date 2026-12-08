@@ -1,6 +1,8 @@
 'use strict';
 
 require('dotenv').config();
+// 魔女聊天的共用設定（Gemini 金鑰等）放在另一個檔案，.env 的 WITCH_CHAT_ENV 指向它
+if (process.env.WITCH_CHAT_ENV) require('dotenv').config({ path: process.env.WITCH_CHAT_ENV });
 const {
   Client,
   GatewayIntentBits,
@@ -17,10 +19,15 @@ const config = require('./config.json');
 const { getGuildConfig, setGuildConfig } = require('./lib/guildStore');
 const rooms = require('./lib/roomStore');
 
+const { createWitchChat } = require('./lib/witchChat');
+
+// 魔女聊天：有填 Gemini 金鑰才要求 GuildMessages＋MessageContent（被 @ 或回覆時讀對話）
+const chatOn = Boolean(process.env.GEMINI_CHAT_API_KEY);
 const client = new Client({
   // GuildVoiceStates：知道誰進出哪個語音頻道（不是特權 Intent）
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates, ...(chatOn ? [GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent] : [])],
 });
+const chat = createWitchChat(client, { dir: __dirname });
 
 const L = config.lines;
 const EPHEMERAL = MessageFlags.Ephemeral;
@@ -429,6 +436,11 @@ client.on('channelDelete', (channel) => {
 
 client.on('interactionCreate', (interaction) => {
   onInteraction(interaction).catch((err) => console.error('處理互動失敗：', err));
+});
+
+// --- 魔女聊天（只在開放的伺服器、被 @ 或被回覆時）------------------------------
+client.on('messageCreate', (message) => {
+  chat.handle(message);
 });
 
 client.once('clientReady', async () => {

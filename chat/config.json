@@ -1,0 +1,13 @@
+{
+  "names": [
+    "漢娜",
+    "遠野漢娜"
+  ],
+  "actionRate": 0.3,
+  "shortRate": 0.35,
+  "longRate": 0.15,
+  "emojiRate": 0.25,
+  "replace": [
+    ["人類", "庶民"]
+  ]
+}
